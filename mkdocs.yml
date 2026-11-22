@@ -52,6 +52,9 @@ nav:
               - Blinded Chi2/NDF: blindedChi2NDF.md
         - VBF:
               - DNN: DNN_VBF.md
+        - XZZ2l2nu:
+              - Stage1 and Control Plots: XZZ2l2nu_Stage1.md
+              - Data Deduplication: XZZ2l2nu_DataDeduplication.md
     - Workflow Management:
             - Snakemake: workflow_management.md
             - Cut Flow Cross Check Before PR: cut-flow_beforePR.md

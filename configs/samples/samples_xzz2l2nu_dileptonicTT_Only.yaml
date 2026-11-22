@@ -1,0 +1,274 @@
+# XZZ2l2nu plot sample configuration used for the Run 2 control-region plots
+# (XZZ_SAMPLE_CONFIG; see docs/XZZ2l2nu_Stage1.md, "Control-region plots").
+#
+# Same groups as samples_xzz2l2nu.yaml except:
+#   - TT: dileptonic ttbar only (ttjets_dl + ttW + ttZ); the inclusive tt_jets_amcatnlo is not
+#     stacked, so ttbar is not counted twice.
+#   - 2016preVFP / 2016postVFP follow the same AN sample scheme as 2017 / 2018 (PtZ-binned DY,
+#     HT-binned W+jets, ...).
+#
+data:
+  label: -1
+  groups:
+    DATA:
+      processes: []
+      processes_per_year:
+        2016preVFP:
+        - data_B
+        - data_C
+        - data_D
+        - data_E
+        - data_F
+        2016postVFP:
+        - data_F
+        - data_G
+        - data_H
+        2017:
+        - data_B
+        - data_C
+        - data_D
+        - data_E
+        - data_F
+        2018:
+        - data_A
+        - data_B
+        - data_C
+        - data_D
+        2022preEE:
+        - data_C
+        - data_D
+        2022postEE:
+        - data_E
+        - data_F
+        - data_G
+        2023:
+        - data_C
+        2023BPix:
+        - data_D
+        2024:
+        - data_C
+        - data_D
+        - data_E
+        - data_F
+        - data_G
+        - data_H
+        - data_I
+background:
+  label: 0
+  groups:
+    DY:
+      processes:
+      - dyTo2L_M-50_incl
+      processes_per_year:
+        2024:
+        - dyTo2Mu_M-50_aMCatNLO
+        2018:
+        - dy_PtZ_0To50
+        - dy_PtZ_50To100
+        - dy_PtZ_100To250
+        - dy_PtZ_250To400
+        - dy_PtZ_400To650
+        - dy_PtZ_650ToInf
+        2017:
+        - dy_PtZ_0To50
+        - dy_PtZ_50To100
+        - dy_PtZ_100To250
+        - dy_PtZ_250To400
+        - dy_PtZ_400To650
+        - dy_PtZ_650ToInf
+        2016postVFP:
+        - dy_PtZ_0To50
+        - dy_PtZ_50To100
+        - dy_PtZ_100To250
+        - dy_PtZ_250To400
+        - dy_PtZ_400To650
+        - dy_PtZ_650ToInf
+        2016preVFP:
+        - dy_PtZ_0To50
+        - dy_PtZ_50To100
+        - dy_PtZ_100To250
+        - dy_PtZ_250To400
+        - dy_PtZ_400To650
+        - dy_PtZ_650ToInf
+    DYVBF:
+      processes:
+      - dy_VBF_filter
+      processes_per_year: {}
+    TT:
+      processes:
+      - ttjets_dl
+      - ttjets_sl
+      processes_per_year:
+        2017:
+        - ttjets_dl
+        - ttw_lnu
+        - ttz_llnunu_m10
+        2018:
+        - ttjets_dl
+        - ttw_lnu
+        - ttz_llnunu_m10
+        2016preVFP:
+        - ttjets_dl
+        - ttw_lnu
+        - ttz_llnunu_m10
+        2016postVFP:
+        - ttjets_dl
+        - ttw_lnu
+        - ttz_llnunu_m10
+    ST:
+      processes:
+      - st_tW_top
+      - st_tW_antitop
+      - st_tchannel_top
+      - st_tchannel_antitop
+      processes_per_year:
+        2017:
+        - st_tW_top
+        - st_schannel_had
+        - st_schannel_lep
+        2018:
+        - st_tW_top
+        - st_schannel_had
+        - st_schannel_lep
+        2022preEE: {}
+        2022postEE: {}
+        2023: {}
+        2023BPix: {}
+        2024: {}
+        2016preVFP:
+        - st_tW_top
+        - st_schannel_had
+        - st_schannel_lep
+        2016postVFP:
+        - st_tW_top
+        - st_schannel_had
+        - st_schannel_lep
+    EWK:
+      processes:
+      - ewk_mmjj_mll_105_160
+      processes_per_year:
+        2022preEE:
+        - ewk_mmjj_mll_105_160
+        2022postEE:
+        - ewk_mmjj_mll_105_160
+        2023:
+        - ewk_mmjj_mll_105_160
+        2023BPix:
+        - ewk_mmjj_mll_105_160
+        2018: []
+        2017: []
+        2016postVFP: []
+        2016preVFP: []
+    VV:
+      processes:
+      - ww_2l2nu
+      - wz_3lnu
+      - wz_2l2q
+      - wz_1l1nu2q
+      - zz_2l2nu
+      - zz_2l2q
+      - zz_4l
+      processes_per_year:
+        2018:
+        - ww_2l2nu
+        - wz_2l2q
+        - zz_2l2q
+        - zz_2l2nu
+        2017:
+        - ww_2l2nu
+        - wz_2l2q
+        - zz_2l2q
+        - zz_2l2nu
+        2016postVFP:
+        - ww_2l2nu
+        - wz_2l2q
+        - zz_2l2q
+        - zz_2l2nu
+        2016preVFP:
+        - ww_2l2nu
+        - wz_2l2q
+        - zz_2l2q
+        - zz_2l2nu
+    VVV:
+      processes:
+      - www
+      - wwz
+      - wzz
+      - zzz
+      processes_per_year:
+        2017:
+        - wwz
+        - wzz
+        - zzz
+        2018:
+        - wwz
+        - wzz
+        - zzz
+        2022preEE: {}
+        2022postEE: {}
+        2023: {}
+        2023BPix: {}
+        2016preVFP:
+        - wwz
+        - wzz
+        - zzz
+        2016postVFP:
+        - wwz
+        - wzz
+        - zzz
+    WJETS:
+      processes: []
+      processes_per_year:
+        2017:
+        - wjets_lnu_ht_70to100
+        - wjets_lnu_ht_100to200
+        - wjets_lnu_ht_200to400
+        - wjets_lnu_ht_400to600
+        - wjets_lnu_ht_600to800
+        - wjets_lnu_ht_800to1200
+        - wjets_lnu_ht_1200to2500
+        2018:
+        - wjets_lnu_ht_70to100
+        - wjets_lnu_ht_100to200
+        - wjets_lnu_ht_200to400
+        - wjets_lnu_ht_400to600
+        - wjets_lnu_ht_600to800
+        - wjets_lnu_ht_800to1200
+        - wjets_lnu_ht_1200to2500
+        2016preVFP:
+        - wjets_lnu_ht_70to100
+        - wjets_lnu_ht_100to200
+        - wjets_lnu_ht_200to400
+        - wjets_lnu_ht_400to600
+        - wjets_lnu_ht_600to800
+        - wjets_lnu_ht_800to1200
+        - wjets_lnu_ht_1200to2500
+        2016postVFP:
+        - wjets_lnu_ht_70to100
+        - wjets_lnu_ht_100to200
+        - wjets_lnu_ht_200to400
+        - wjets_lnu_ht_400to600
+        - wjets_lnu_ht_600to800
+        - wjets_lnu_ht_800to1200
+        - wjets_lnu_ht_1200to2500
+signal:
+  label: 1
+  groups:
+    VBF:
+      processes:
+      - vbf_powheg_dipole
+      processes_per_year:
+        2017: []
+        2018: []
+        2023:
+        - vbf_powheg
+        2023BPix:
+        - vbf_powheg
+        2024:
+        - vbf_powheg
+    GGH:
+      processes:
+      - ggh_powhegPS
+      processes_per_year:
+        2017: []
+        2018: []

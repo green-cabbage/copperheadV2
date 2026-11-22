@@ -95,9 +95,8 @@ years = [os.environ.get("XZZ_YEAR", "2017")]
 # own m(ll) window, so region_options below is ignored for these categories.
 # The e-mu CR has no mumu/ee split: it is the opposite-flavour channel itself.
 # ==========================================================================
-# Each control region is plotted ONLY in its vbf / njet1 / njet0 jet categories,
-# on top of the existing mumu/ee split. 5 CRs x 3 = 15. The jet-inclusive parents
-# are deliberately not plotted; the three splits already partition each CR.
+# Each control region is plotted in its vbf / njet1 / njet0 jet categories and
+# jet-inclusive, on top of the existing mumu/ee split: 5 CRs x (3 + 1) = 20.
 # The names are the ones modules.selection generates; the splits are the parent
 # CR plus one jet_category, so no cut can drift between them.
 categories = [
@@ -119,6 +118,12 @@ categories = [
     "2l2nu_emu_cr_vbf",
     "2l2nu_emu_cr_njet1",
     "2l2nu_emu_cr_njet0",
+    # jet-inclusive control regions (union of the vbf / njet1 / njet0 splits above)
+    "2l2nu_mllsb_mumu",
+    "2l2nu_mllsb_ee",
+    "2l2nu_lowmet_mumu",
+    "2l2nu_lowmet_ee",
+    "2l2nu_emu_cr",
 ]
 # categories = ["ggh"]
 # categories = ["vbf"]

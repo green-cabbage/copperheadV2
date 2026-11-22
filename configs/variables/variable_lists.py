@@ -449,6 +449,18 @@ MINIMAL_EXTRA_VARS: List[str] = [
     "jet2_pt_nominal",
     "jet2_eta_nominal",
     "PuppiMET_pt",
+    # Two leading muons / electrons (empty outside their channel) and the dijet system
+    "mu1_pt",
+    "mu1_eta",
+    "mu2_pt",
+    "mu2_eta",
+    "el1_pt",
+    "el1_eta",
+    "el2_pt",
+    "el2_eta",
+    "jj_mass_nominal",
+    "jj_dEta_nominal",
+    "MT_ZZ",
 ]
 
 

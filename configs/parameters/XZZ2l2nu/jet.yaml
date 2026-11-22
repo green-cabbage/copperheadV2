@@ -27,16 +27,16 @@ jet_id_reference_input_swap:
     "2023": false
     "2023BPix": false
     "2024": false
-# Exact reference boundaries for the pre-FSR electrons used only in jet cleaning.
-# Electron event-selection cuts are configured separately.
+# ECAL gap excluded from the pre-FSR electrons used only in jet cleaning (loose_id / loose_no_id
+# jet_cleaning_lepton_set). Same as the electron selection gap (1.44-1.57, EGM-17-001) in all Run 2 years.
 jet_cleaning_electron_gap:
-    2016preVFP: [1.4442, 1.566]
-    2016postVFP: [1.4442, 1.566]
-    "2017": [1.4442, 1.566]
-    "2018": [1.44, 1.57] # CodiMD cutflow settings
-    2016_RERECO: [1.4442, 1.566]
-    "2017_RERECO": [1.4442, 1.566]
-    "2018_RERECO": [1.4442, 1.566]
+    2016preVFP: [1.44, 1.57]
+    2016postVFP: [1.44, 1.57]
+    "2017": [1.44, 1.57]
+    "2018": [1.44, 1.57]
+    2016_RERECO: [1.44, 1.57]
+    "2017_RERECO": [1.44, 1.57]
+    "2018_RERECO": [1.44, 1.57]
     "2022preEE": null
     "2022postEE": null
     "2023": null
