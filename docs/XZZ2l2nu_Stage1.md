@@ -9,6 +9,7 @@ title: XZZ2l2nu Stage1 and Control Plots
 - Entry points: [run_analysis_pipeline.sh](../run_analysis_pipeline.sh) `-m stage1` / `-m compact` (→ `common_workflow.sh` → `run_stage1.py`), then [run_plotter.py](../run_plotter.py) for the plots.
 - Inputs: `prestage_output/processor_samples_<year>_NanoAODv15_XZZ2l2nu.json` (committed; selected by `PRESTAGE_SUFFIX=XZZ2l2nu`).
 - Settings: the YAMLs in `configs/parameters/common/` and `configs/parameters/XZZ2l2nu/` only.
+- Data-based DY estimate from the photon CR (runs on these Stage1 outputs): [XZZ2l2nu_PhotonDY.md](XZZ2l2nu_PhotonDY.md).
 - Reference production: label `Run2_nanoAODv15_XZZ2l2nu_Nov10_eleSSSF`, 2017 (local Dask) and 2018 (Dask Gateway), with electron scale & smearing and electron Reco/ID SFs; 20 control-region plot categories per year.
 
 ## Setup (once)

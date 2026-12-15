@@ -1,0 +1,244 @@
+# XZZ2l2nu data-based DY estimate from the single-photon CR (src/copperhead/xzz_photon_dy/).
+# Every binning and choice of the estimate lives here; the scripts hard-code none of them.
+# Documentation: docs/XZZ2l2nu_PhotonDY.md. Not under configs/parameters/XZZ2l2nu/: getParametersForYr
+# reads every YAML there into the Stage1 parameters. Photon selection switches and trigger windows come
+# from configs/parameters/XZZ2l2nu/ (xzz_photon_cr, xzz_photon_cr_triggers).
+
+# Stage1 inputs ({year} is filled in). Outputs go to <dilepton_stage1>/../photon_dy/<variation>/,
+# i.e. .../stage1_output/<year>/photon_dy/<variation>/ next to f1_0.
+inputs:
+  photon_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec03_photonCR_DeepMET/stage1_output/{year}/f1_0
+  dilepton_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec03_DeepMET/stage1_output/{year}/f1_0
+  # dilepton process grouping (DATA, DY, non-DY); ttbar = dileptonic ttbar only
+  dilepton_sample_config: configs/samples/samples_xzz2l2nu_dileptonicTT_Only.yaml
+  year_overrides:
+    "2018":   # HEM veto on both the dilepton and the photon side
+      photon_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec08_photonCR_HemVeto/stage1_output/{year}/f1_0
+      dilepton_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec05_HemVeto/stage1_output/{year}/f1_0
+
+# MET variations of the estimate (--variation; the first one is the default). Each sets the generic MET / MT
+# columns, the min dphi(jet, MET) cut column and the MET used for blinding the dilepton data (dilepton data
+# read only with <blind> < met_split). The CR quantities (photon-CR control plots, per-window k, low-MET CR
+# plots) stay on PuppiMET and are made in the puppi variation only.
+variations: [pf, puppi, deepmet_res, deepmet_resp]
+met_variations:
+  pf: {met: PFMET_pt, mt: MT_ZZ_PFMET, dphi_z: delta_phi_Z_PFMET, blind: PFMET_pt, label: PF MET,
+       min_dphi: min_delta_phi_jet_PFMET}
+  puppi: {met: PuppiMET_pt, mt: MT_ZZ, dphi_z: delta_phi_Z_MET, blind: PuppiMET_pt, label: PuppiMET,
+          min_dphi: min_delta_phi_jet_MET}
+  # DeepMET: raw NanoAOD tunes
+  deepmet_res: {met: DeepMETResolutionTune_pt, mt: MT_ZZ_DeepMETResolutionTune, dphi_z: delta_phi_Z_DeepMETResolutionTune,
+                blind: DeepMETResolutionTune_pt, label: DeepMET Res., min_dphi: min_delta_phi_jet_DeepMETResolutionTune}
+  deepmet_resp: {met: DeepMETResponseTune_pt, mt: MT_ZZ_DeepMETResponseTune, dphi_z: delta_phi_Z_DeepMETResponseTune,
+                 blind: DeepMETResponseTune_pt, label: DeepMET Resp., min_dphi: min_delta_phi_jet_DeepMETResponseTune}
+
+# Photon-CR plot groups: label -> Stage1 process-name prefixes (stack order bottom -> top)
+photon_groups:
+  'W+jets ($e\to\gamma$)': [wjets_photon_]
+  '$t\gamma$, $t\bar{t}\gamma$': [tgjets, ttgjets]
+  '$W\gamma$': [wgtolnug]
+  '$Z\gamma\to\nu\nu\gamma$': [znunugjets_]
+  '$\gamma$+jets': [gjets_]
+# Processes left out of the photon-CR plots: {process: reason} (printed in the log)
+exclude_processes: {}
+photon_data_prefix: data_photon_
+photon_closure_mc_prefix: gjets_          # closure photon side
+dilepton_closure_mc_group: DY             # closure Z side
+
+selection:
+  met_split: 100.0                        # weights from MET < 100 (the low-MET region)
+  # SR cut dphi(jet, MET) > 0.5 on BOTH photon and dilepton sides (the low-MET sample = SR selection with
+  # the MET cut reversed, AN2020). The XZZ CR definitions in modules/selection.py carry no such cut; null disables it.
+  min_delta_phi_jet_met: 0.5
+  # inclusive is never reweighted on its own: each photon takes the weights of its own jet category
+  jet_categories: [inclusive, vbf, njet1, njet0]
+  flavours: [mumu, ee]
+
+# Control plots (photon CR, data vs MC). MC is scaled to data per trigger window at MET < met_split,
+# jet-inclusive; the scale factors are printed.
+control_plots:
+  variables:
+    PuppiMET_pt:   {edges: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300, 400, 600], log: true, xlabel: "$p_T^{miss}$ [GeV]"}
+    photon_pt:     {edges: [55, 65, 75, 82.5, 90, 99, 110, 120, 132, 150, 165, 181.5, 200, 230, 260, 300, 350, 400, 500, 700, 1000], log: true, xlabel: "$p_T^{\\gamma}$ [GeV]"}
+    photon_eta:    {linspace: [-1.5, 1.5, 31], log: false, xlabel: "$\\eta^{\\gamma}$"}
+    PV_npvsGood:   {linspace: [0, 80, 41], log: false, xlabel: "$N_{vtx}$"}
+    njets_nominal: {linspace: [-0.5, 8.5, 10], log: true, xlabel: "$N_{jets}$"}
+    MT_ZZ:         {edges: [0, 100, 150, 200, 250, 300, 350, 400, 500, 600, 800, 1000, 1500], log: true, xlabel: "$m_T$ [GeV]"}
+    min_delta_phi_jet_MET: {linspace: [0, 3.2, 17], log: true, xlabel: "min $\\Delta\\phi$(jet, $p_T^{miss}$)"}
+    photon_trigger_window: {linspace: [-0.5, 5.5, 7], log: true, xlabel: "photon trigger window (Table 19 order)"}
+  ratio_range: [0.8, 1.2]   # data/MC panels of all control plots incl. low-MET CR
+
+# Weights: unit-normalized Nvtx (pol1 fit) -> [unit-normalized |eta|] -> absolute pT, per flavour x jet category.
+# pT edges contain every trigger-window edge (55, 82.5, 99, 132, 181.5, 230).
+reweighting:
+  nvtx_edges: {linspace: [0, 80, 41]}     # 2-wide bins, overflow in the last bin
+  # pol1 fitted to the bins with centre in this range; applied as max(0, a + b * clip(Nvtx, lo, hi))
+  nvtx_fit_range: [4, 64]
+  abseta_edges: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4442]
+  pt_edges: [55, 60, 65, 70, 75, 82.5, 90, 99, 110, 120, 132, 145, 160, 181.5, 200, 230, 260, 300, 350, 400, 500, 1000]
+  pt_overflow_in_last_bin: true
+  # Steps are derived in the listed order; a shape step after pt keeps the pt normalization.
+  # an2016: AN2016 Sec. 5.2 (Nvtx per jet category, then pT; no eta step); an2020: AN2020 Sec. 7.4;
+  # an2016_pt_nvtx: the other order AN2016's text allows.
+  sequences:
+    an2016: [nvtx, pt]
+    an2020: [nvtx, abseta, pt]
+    an2016_pt_nvtx: [pt, nvtx]
+
+# Reproductions of the AN data-estimation figures (an_figures.py); one sequence; dilepton data only at MET < met_split.
+an_figures:
+  sequence: an2016
+  met_lowmet: {linspace: [0, 100, 21], log: true, xlabel: "$p_T^{miss}$ [GeV]"}
+  mt_lowmet: {edges: [0, 50, 100, 150, 200, 250, 300, 400, 600], log: true, xlabel: "$m_T$ [GeV]"}
+  min_dphi: {linspace: [0, 3.2, 17], log: true, xlabel: "min $\\Delta\\phi$(jet, $p_T^{miss}$)"}
+  dphi_z_met: {linspace: [0, 3.2, 17], log: true, xlabel: "$|\\Delta\\phi$(boson, $p_T^{miss}$)|"}
+  boson_eta: {linspace: [-2.5, 2.5, 26], log: false, xlabel: "$\\eta^{boson}$"}
+  jet_eta: {linspace: [-5.0, 5.0, 21], log: true, xlabel: "$\\eta$ of the two leading jets"}
+  jj_deta: {linspace: [4.0, 9.0, 11], log: true, xlabel: "$\\Delta\\eta_{jj}$"}
+  jj_mass: {edges: [500, 750, 1000, 1250, 1500, 2000, 2500, 3500], log: true, xlabel: "$m_{jj}$ [GeV]"}
+  met_thresholds: [0, 25, 50]       # AN2016 Fig 31 (all capped at met_split)
+  dphi_met_threshold: 50            # AN2016 Fig 33
+  # AN2020-067 v19 figures: >= 2 jets (njets_nominal, jets pT > 30) in Figs 17, 23, 24, 26; AN2020 axes and ratio
+  # ranges, bin edges read off the AN figures. Figs 24/26 use an2016 weights derived on the fly for >= 2 jets.
+  # Fig 18 / Table 20 equivalents: Zgamma->nunugamma normalization at MET > zgamma.met_min, MC x L_rec(path)/L
+  # (subtraction.lumi_fb), per category; reported only.
+  an2020:
+    min_njets: 2
+    ratio_data: [0.0, 2.0]          # Figs 17, 18, 23
+    ratio_closure: [0.5, 1.5]       # Fig 26
+    met_photon: {edges: [10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 110, 130, 160, 200, 250, 300, 400, 500, 700, 1000],
+                 log: true, logx: true, per_gev: true, xlabel: "$p_T^{miss}$ [GeV]",
+                 xticks: [20, 30, 40, 60, 100, 200, 300, 400, 600, 1000]}   # Figs 17, 18; first bin incl. MET < 10
+    nvtx: {linspace: [0, 60, 16], log: true, per_unit: true, xlabel: "$N_{vtx}$"}       # Fig 23
+    abseta_ll: {linspace: [0, 3.0, 21], log: true, per_unit: true, xlabel: "$|\\eta^{ll}|$"}
+    abseta_photon: {linspace: [0, 2.55, 18], log: true, per_unit: true, xlabel: "$|\\eta^{\\gamma}|$"}
+    pt: {edges: [60, 70, 80, 90, 100, 115, 130, 150, 170, 200, 230, 260, 300, 350, 420], log: true, logx: true,
+         per_gev: true, xlabel: "$p_T^{boson}$ [GeV]", xticks: [60, 100, 200, 300, 400]}   # Fig 23; last bin incl. overflow
+    weights_xlim: {nvtx: [0, 100], abseta: [0, 2.4], pt: [0, 1500]}                       # Fig 24 axes
+    closure_met: {linspace: [0, 200, 21], log: true, per_gev: true, xlabel: "$p_T^{miss}$ [GeV]"}   # Fig 26; last bin incl. overflow
+    zgamma: {met_min: 200, categories: [geq2j, njet0, njet1, vbf, inclusive]}
+
+# High-MET MC closure scan (highmet_closure_scan.py): which variables drive the gamma+jets vs DY mismatch above
+# the MET cut. Per variable X and closure category: M1 tail closure vs X, M2 X shape (all MET and MET > 100),
+# M3 trial extra 1D gamma -> Z reweighting in X after the sequence (MC only: a diagnosis, not a fix), ranked by
+# the MET > 100 closure gain; weighted Pearson correlation maps after MET > correlation_cuts. Side-only
+# variables exist on one side only. Derived: dphi_boson_jet1 = |dphi(boson, jet 1)|, abs_* = |eta|.
+highmet_scan:
+  sequence: an2016
+  thresholds: [50, 100, 150, 200]
+  ranking_threshold: 100
+  # a candidate passes when |pull| <= max_abs_pull above every threshold below, in mumu and ee separately, with no
+  # threshold worse than before (|pull after| <= |pull before| + worse_tolerance). exclude: signed eta / phi
+  # (|eta| instead), MET-type variables except PFMET_significance, variables not filled in the photon CR Stage1,
+  # generator-level variables. pairs: the best cut of each of the top_per_flavour variables of each flavour,
+  # pairs of different variables, both cuts applied, weights re-derived, kept Z >= min_keep_z (inclusive).
+  consistency:
+    thresholds: [100, 150, 200]
+    max_abs_pull: 1
+    worse_tolerance: 0.1
+    flavours: [mumu, ee]
+    exclude: [dilepton_eta, dilepton_phi, jet1_eta_nominal, jet2_eta_nominal, jet3_eta_nominal, jet4_eta_nominal, PFMET_phi,
+              PFMET_sumEt, PFMET_pt_raw, PuppiMET_pt, PuppiMET_significance, PuppiMET_sumEt, CaloMET_pt, TrkMET_pt,
+              rpt_nominal, zeppenfeld_nominal, pt_centrality_nominal,
+              n_genjets_pt30_eta47, jet1_hasMatchedGenJet_nominal, jet2_hasMatchedGenJet_nominal]
+    pairs: {top_per_flavour: 10, min_keep_z: 0.5}
+  correlation_cuts: [100, 150, 200]
+  trial_region: all        # all MET; "lowmet" would use MET < met_split
+  n_quantile_bins: 10      # weighted quantiles of gamma+jets and Z pooled; integer-valued variables use integer bins
+  max_integer_bins: 12
+  groups:
+    boson: [dilepton_pt, dilepton_eta, dilepton_phi, abs_dilepton_eta]
+    jets: [njets_nominal, jet1_pt_nominal, jet1_eta_nominal, jet2_pt_nominal, jet2_eta_nominal, jet3_pt_nominal,
+           jet3_eta_nominal, jet4_pt_nominal, jet4_eta_nominal, jj_pt_nominal, jj_mass_nominal, jj_dEta_nominal,
+           htsoft2_nominal, htsoft5_nominal, nsoftjets2_nominal, nsoftjets5_nominal, rpt_nominal, zeppenfeld_nominal,
+           pt_centrality_nominal, min_delta_phi_jet_PFMET, delta_phi_Z_PFMET, dphi_boson_jet1,
+           abs_jet1_eta_nominal, abs_jet2_eta_nominal, abs_jet3_eta_nominal, abs_jet4_eta_nominal]
+    quality_pileup_gen: [jet1_puIdDisc_nominal, jet1_chEmEF_nominal, jet1_neEmEF_nominal, jet1_chHEF_nominal,
+                         jet1_neHEF_nominal, jet1_muEF_nominal, jet1_hasMatchedGenJet_nominal, jet2_puIdDisc_nominal,
+                         jet2_chEmEF_nominal, jet2_neEmEF_nominal, jet2_chHEF_nominal, jet2_neHEF_nominal,
+                         jet2_muEF_nominal, jet2_hasMatchedGenJet_nominal, n_genjets_pt30_eta47, PV_npvsGood, PV_npvs]
+    met: [PFMET_sumEt, PFMET_significance, PFMET_phi, PFMET_pt_raw, PuppiMET_pt, PuppiMET_significance,
+          PuppiMET_sumEt, CaloMET_pt, TrkMET_pt]
+  # M4 trial cuts: every shared variable, X < c and X >= c at the quantile edges, plus "X exists" / "X missing"; the
+  # cut is applied to gamma+jets and Z, the MC weights are re-derived and the closure is redone. Cuts keeping
+  # < min_keep_z of the Z yield are skipped.
+  cut_scan: {categories: [inclusive], min_keep_z: 0.5}
+  z_only: [mu1_pt, mu1_eta, mu2_pt, mu2_eta, el1_pt, el1_eta, el2_pt, el2_eta]
+  gamma_only: [photon_sieie, photon_hoe, photon_pfRelIso03_all]
+  # --lowmet-sf-check: the M3 trial weight derived only at MET < met_split, as data would allow
+  lowmet_sf_check:
+    trial_region: lowmet
+    variables: [nsoftjets2_nominal, nsoftjets5_nominal, htsoft2_nominal, htsoft5_nominal, jet1_neHEF_nominal,
+                jet1_chHEF_nominal, jet1_eta_nominal, jet1_puIdDisc_nominal, jet1_neEmEF_nominal, dilepton_eta, njets_nominal,
+                PuppiMET_significance, PFMET_significance, PFMET_pt_raw, PFMET_sumEt, dilepton_pt, PV_npvsGood,
+                abs_dilepton_eta, abs_jet1_eta_nominal]
+
+# MC closure: gamma+jets MC weighted to DY MC, both with bare MC weights (normalization weights only)
+closure:
+  bare_weight_columns: [separate_wgt_genWeight, separate_wgt_genWeight_normalization, separate_wgt_xsec, separate_wgt_lumi]
+  variables:   # MET / MT: the variation's columns
+    MET:          {edges: [0, 20, 40, 60, 80, 100, 125, 150, 200, 250, 300, 400, 600], log: true, xlabel: "$p_T^{miss}$ [GeV]"}
+    MT:           {edges: [0, 100, 150, 200, 250, 300, 350, 400, 500, 600, 800, 1000, 1500], log: true, xlabel: "$m_T$ [GeV]"}
+    balance:      {linspace: [0, 3, 31], log: true, xlabel: "$p_T^{miss} / p_T^{boson}$"}
+    min_delta_phi_jet_MET: {linspace: [0, 3.2, 17], log: true, xlabel: "min $\\Delta\\phi$(jet, $p_T^{miss}$)"}
+  # per-category replacement of variables[var]; last bin incl. overflow (inclusive keeps the binning above)
+  variables_by_jet:
+    njet0:
+      MET: {edges: [0, 20, 40, 60, 80, 100, 125, 150, 200, 300], log: true, xlabel: "$p_T^{miss}$ [GeV]"}   # [0, 300]
+    njet1:
+      MET: {edges: [0, 20, 40, 60, 80, 100, 125, 150, 200, 250, 300, 400], log: true, xlabel: "$p_T^{miss}$ [GeV]"}   # [0, 400]
+    vbf:
+      MET: {edges: [0, 20, 40, 60, 80, 100, 125, 200], log: true, xlabel: "$p_T^{miss}$ [GeV]"}   # [0, 200]
+  threshold_scan: {linspace: [0, 200, 21]}   # AN2016 Sec. 8.1-like (N_Z - N_gamma)/N_gamma vs MET threshold
+  ratio_range: [0.0, 2.0]
+
+# Genuine-MET subtraction (AN2016 step 4): the non-gamma+jets MC with genuine MET, normalized per trigger window
+# to the recorded (prescaled) luminosity of its path, L_recorded(path) / L_total, then the same photon weights as
+# the photon data. brilcalc -c web, normtag_PHYSICS, golden JSON of common/lumi.yaml; recorded /fb, sum of versions.
+subtraction:
+  groups: ['W+jets ($e\to\gamma$)', '$t\gamma$, $t\bar{t}\gamma$', '$W\gamma$', '$Z\gamma\to\nu\nu\gamma$']   # photon_groups labels
+  lumi_fb:
+    "2018":   # Legacy2018 golden JSON (59.83 in common/lumi.yaml: older calibration; only the ratio is used)
+      total: 59.561262521
+      paths:
+        Photon50_R9Id90_HE10_IsoM: 0.238778664
+        Photon75_R9Id90_HE10_IsoM: 0.950123508
+        Photon90_R9Id90_HE10_IsoM: 1.897252058
+        Photon120_R9Id90_HE10_IsoM: 7.395075515
+        Photon165_R9Id90_HE10_IsoM: 22.280057987
+        Photon200: 59.556682425    # unprescaled
+    "2017":   # UL2017 golden JSON
+      total: 42.068228655
+      paths:
+        Photon50_R9Id90_HE10_IsoM: 0.312000022
+        Photon75_R9Id90_HE10_IsoM: 1.346540254
+        Photon90_R9Id90_HE10_IsoM: 2.681413309
+        Photon120_R9Id90_HE10_IsoM: 7.916661655
+        Photon165_R9Id90_HE10_IsoM: 28.736120679
+        Photon200: 42.066385598    # unprescaled
+    # 2016: Legacy2016 golden JSON restricted per era to the lumi sections of its SinglePhoton datasets
+    # (preVFP and postVFP share runs 278769-278807); no Photon200 in 2016
+    "2016preVFP":
+      total: 19.490214252
+      paths:
+        Photon50_R9Id90_HE10_IsoM: 0.348164170
+        Photon75_R9Id90_HE10_IsoM: 1.817587915
+        Photon90_R9Id90_HE10_IsoM: 3.684913743
+        Photon120_R9Id90_HE10_IsoM: 9.727686827
+        Photon165_R9Id90_HE10_IsoM: 19.486509750    # unprescaled
+    "2016postVFP":
+      total: 16.810812525
+      paths:
+        Photon50_R9Id90_HE10_IsoM: 0.157753722
+        Photon75_R9Id90_HE10_IsoM: 0.779786102
+        Photon90_R9Id90_HE10_IsoM: 1.541395619
+        Photon120_R9Id90_HE10_IsoM: 4.930492733
+        Photon165_R9Id90_HE10_IsoM: 16.810812525    # unprescaled
+
+# Plots after each step of the AN2016 procedure (stage_plots.py, stage_plots_pfmet_mc.py), per flavour x jet
+# category: data path and MC closure path.
+stage_plots:
+  sequence: an2016
+  met: {edges: [0, 20, 40, 60, 80, 100, 125, 150, 200, 250, 300, 400, 600], log: true}
+  mt: {edges: [0, 100, 150, 200, 250, 300, 350, 400, 500, 600, 800, 1000, 1500], log: true}
+  ratio_range: [0.0, 2.0]
