@@ -27,7 +27,7 @@ from src.copperhead.xzz_photon_dy import photon_dy as P
 ap = argparse.ArgumentParser()
 ap.add_argument("--year", default="2018")
 ap.add_argument("--variation", default=None)
-ap.add_argument("--out", default=None, help="output directory (default: <photon_dy output>/stages)")
+ap.add_argument("--out", default=None, help="output directory (default: <photon_dy_weights_closure/<variation>>/stages)")
 ap.add_argument("--no-ratio-steps", type=int, nargs="*", default=[],
                 help="steps whose single-plot files are drawn without the lower ratio pad (e.g. 4)")
 args = ap.parse_args()

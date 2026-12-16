@@ -9,7 +9,7 @@ title: XZZ2l2nu Photon-CR DY Estimate
 - Method: the instrumental-MET DY background is modelled by single-photon (γ+jets) events reweighted to the dilepton (Z) kinematics at low MET, per flavour (μμ, ee) and jet category (njet0, njet1, vbf), as in AN2016-325 Sec. 5 and AN2020-067 Sec. 7.4.
 - Code: [src/copperhead/xzz_photon_dy/](../src/copperhead/xzz_photon_dy/); settings: [configs/xzz2l2nu_photon_dy.yaml](../configs/xzz2l2nu_photon_dy.yaml) only.
 - Inputs: two Stage1 productions per year (dilepton and photon CR, [XZZ2l2nu_Stage1.md](XZZ2l2nu_Stage1.md)); 2018 uses the HEM-veto productions on both sides.
-- Outputs: `<dilepton production>/stage1_output/<year>/photon_dy/<variation>/`, next to `f1_0`.
+- Outputs: `<dilepton production>/stage1_output/<year>/photon_dy_weights_closure/<variation>/` (weights, closure, checks) and `photon_dy_estimate/<variation>/` (event-level estimate), next to `f1_0`.
 - Blinding: dilepton data are read only with the variation's MET < 100 GeV (low-MET CR); everything above uses MC only (closure).
 - Status: PF MET closes in MC (jet-inclusive γ/Z above 100 GeV 0.86–1.02, per category 0.73–1.31, all years); PuppiMET and DeepMET do not (inclusive γ/Z 1.4–4.5), see [Results](#results).
 
@@ -62,7 +62,7 @@ done
 $PY -m $M.closure_checks --years 2017 --out closure_summary_2017.md
 ```
 
-| Command | Output (under `photon_dy/<variation>/`) |
+| Command | Output (under `photon_dy_weights_closure/<variation>/`) |
 |---|---|
 | `photon_dy plots` | `control_plots/`: reweighting inputs; photon-CR and low-MET CR data/MC (puppi only) |
 | `photon_dy weights` | `weights/<seq>/photon_to_z_weights.json`, after-weight plots, `nvtx_fit/` |
@@ -77,6 +77,35 @@ $PY -m $M.closure_checks --years 2017 --out closure_summary_2017.md
 | `closure_checks` | markdown summary; exit 1 if a check fails |
 
 Every output directory gets `provenance.yaml` (inputs, git commit, config snapshot) and `log_<command>.txt`.
+
+## Event-level estimate sample and analysis view
+
+**`make_dy_sample`** writes the DY estimate as a Stage1-format sample (needs `weights` and `stage_plots` of the same year and variation):
+
+```bash
+$PY -m $M.stage_plots    --year 2018 --variation pf   # step-4 yields = validation reference
+$PY -m $M.make_dy_sample --year 2018 --variation pf   # -> stage1_output/2018/photon_dy_estimate/pf/
+```
+
+| Item | Content |
+|---|---|
+| Rows | photon_dy photon selection (incl. min Δφ(jet, MET) > 0.5 on the variation's column), all MET: photon data, plus genuine-MET photon MC (`subtraction.groups`) × L<sub>rec</sub>(path)/L with negative weight |
+| Flavour | each event written twice, `is_mm` and `is_ee`, each with that flavour's `an2016` data weights (per jet category) |
+| Weight | `wgt_nominal` (sum = DY estimate); Stage1 weight kept as `photon_wgt_nominal` |
+| Columns | all photon-CR Stage1 columns (boson = photon; `dilepton_mass` and lepton columns empty) + `photon_dy_component`, `photon_dy_sequence`, `photon_dy_variation` |
+| Validation | per flavour × jet category, weighted data, genuine-MET MC and estimate equal the `stage_plots` step-4 yields (1e-6), rows read back = written; `validation.md`, `_SUCCESS` only on pass |
+
+**Analysis view** (`build_analysis_view`, manifest [configs/samples/xzz2l2nu_analysis_view.yaml](../configs/samples/xzz2l2nu_analysis_view.yaml)): per year one Stage1 directory of symlinks, `Run2_nanoAODv15_XZZ2l2nu_Analysis_Dec15/stage1_output/<year>/`:
+
+| Entry | Source |
+|---|---|
+| `f1_0/<process>` | data + background MC (2018: `Dec05_HemVeto`; else `Dec03_DeepMET`) and signal (2018: `XZZ017_sigvar_A_weights`, placeholder cross sections) |
+| `f1_0/photon_dy_estimate_<variation>` | the event-level estimate (only after its validation passed) |
+| `photon_dy_weights_closure/` | weights, closure, checks |
+| `photon_cr/` | photon-CR Stage1 of the estimate |
+| `README.md`, `manifest.yaml` | sources and caveats |
+
+Rerunning the builder adds new estimate samples and keeps existing links; it refuses changed targets, duplicate process names, missing sources and a production different from `configs/xzz2l2nu_photon_dy.yaml`.
 
 ## Checks
 

@@ -1785,6 +1785,12 @@ class EventProcessor(processor.ProcessorABC):
         # ----------------------------------------------------------------
         # MET-derived variables for X->ZZ->2l2nu
         # ----------------------------------------------------------------
+        # FIXME (XZZ2l2nu): min dphi(jet pT > 30, MET) and |dphi(Z, MET)| are only stored here, never cut on,
+        # following the nanoAOD_skim reference (config HZZ2l2nu dPhi_jetMET: 0.0; |dphi(Z, MET)| "stored only").
+        # The documented selection cuts on both: AN2016-325 v6 Sec. 4.4 items 6-7 (min dphi(jet, MET) > 0.5,
+        # |dphi(Z, MET)| > 0.5), HIG-17-012 l.369-373, AN2020-067 v19 Table 12 (min dphi > 0.5 in SR and DY CR,
+        # |dphi(ll, MET)| > 1.0). The photon-CR DY estimate (src/copperhead/xzz_photon_dy) does apply
+        # min dphi > 0.5 on both its sides. Decide the convention before the SR selection is final.
         dphi_z_met = np.abs(dilepton_phi - PuppiMET.phi)
         dphi_z_met = ak.where(dphi_z_met > np.pi, 2.0 * np.pi - dphi_z_met, dphi_z_met)
 

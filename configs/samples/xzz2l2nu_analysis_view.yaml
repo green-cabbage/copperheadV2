@@ -1,0 +1,42 @@
+# XZZ2l2nu analysis view: one Stage1 directory per year with everything the analysis uses, as symlinks to the
+# productions below (nothing copied). Built by src/copperhead/xzz_photon_dy/build_analysis_view.py; documentation:
+# docs/XZZ2l2nu_PhotonDY.md ("Analysis view"). A refresh with other sources gets a new label.
+#
+# <root>/<label>/stage1_output/<year>/
+#   f1_0/<process>                    -> dilepton data + background MC, signal (per process directory)
+#   f1_0/photon_dy_estimate_<var>     -> event-level photon DY estimate (photon_dy_estimate/<var>/ of the dilepton production)
+#   photon_dy_weights_closure         -> weights, closure and checks of the estimate
+#   photon_cr                         -> photon-CR Stage1 the estimate is built from
+#   README.md, manifest.yaml
+# The dilepton and photon-CR productions of each year are those of configs/xzz2l2nu_photon_dy.yaml (checked).
+
+root: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean
+label: Run2_nanoAODv15_XZZ2l2nu_Analysis_Dec15
+estimate_variations: [pf, puppi, deepmet_res, deepmet_resp]
+
+years:
+  "2018":
+    dilepton: Run2_nanoAODv15_XZZ2l2nu_Dec05_HemVeto          # data + background MC, HEM veto
+    signal: XZZ017_sigvar_A_weights                           # ggH m190-m3000 + ggZZ (MELA files), weight variations
+    notes:
+      - "HEM veto applied to data, background MC, signal and the photon CR (2018 only)."
+      - "Signal: colleague's MELA NanoAODv15 files (dummy PV / Rho branches); cross sections are PLACEHOLDER 1.0 (not physical); JEC off; weight variations wgt_*_up/down included."
+  "2017":
+    dilepton: Run2_nanoAODv15_XZZ2l2nu_Dec03_DeepMET
+    signal: null                                              # no 2017 signal Stage1 yet
+    notes: []
+  "2016postVFP":
+    dilepton: Run2_nanoAODv15_XZZ2l2nu_Dec03_DeepMET
+    signal: null
+    notes: []
+  "2016preVFP":
+    dilepton: Run2_nanoAODv15_XZZ2l2nu_Dec03_DeepMET
+    signal: null
+    notes: []
+
+# Printed in every README
+common_notes:
+  - "photon_dy_estimate_<var>: weighted photon data minus genuine-MET photon MC (negative weights); weight column wgt_nominal (an2016 data weights: Nvtx -> pT per flavour x jet category). Each photon event appears twice, once with is_mm and once with is_ee, each with that flavour's weight: select one flavour per plot."
+  - "photon_dy_estimate_<var> rows have the photon as the boson (dilepton_pt / eta / phi = photon); dilepton_mass and the lepton columns are empty (NaN / -999): do not apply m_ll or lepton cuts to these rows."
+  - "The estimate includes min dphi(jet pT > 30, MET) > 0.5 on the variation's MET column (as its validated weights); the dilepton samples have no such cut (nanoAOD_skim convention). Known inconsistency, open."
+  - "MET variations: pf = PFMET_pt, puppi = PuppiMET_pt, deepmet_res / deepmet_resp = DeepMET tunes; only pf passes the MC closure."

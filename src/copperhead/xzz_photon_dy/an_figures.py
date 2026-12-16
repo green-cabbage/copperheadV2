@@ -7,7 +7,7 @@ in our style, with ONE reweighting sequence (an_figures.sequence in configs/xzz2
 Selections, loaders and weights are those of photon_dy.py, so the numbers equal its own outputs
 (checked in verification.md; needs photon_dy weights, closure and lowmet, and plots in the puppi variation). Dilepton data are only read below met_split (blinded
 above); no genuine-MET subtraction (its size is shown by AN2016 Figs 25-27).
-Outputs: <photon_dy output>/an_figures/{AN2016,AN2020}/Fig<N>_<name>.{pdf,png}, index.md,
+Outputs: <photon_dy_weights_closure/<variation>>/an_figures/{AN2016,AN2020}/Fig<N>_<name>.{pdf,png}, index.md,
 verification.md.
 MET / MT / min dphi / dphi(Z, MET) are the columns of the --variation (photon_dy.py); file names use the generic MET / MT.
 Usage (repo root): python -m src.copperhead.xzz_photon_dy.an_figures [--year 2018] [--variation pf] [--an 2016|2020|all]

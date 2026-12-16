@@ -23,7 +23,7 @@ MET variation (--variation, config `variations` / `met_variations`): the MET / M
 columns of the estimate. The CR quantities stay on PuppiMET: photon-CR control plots, per-window k and the
 low-MET CR plots are made with the PuppiMET min dphi column and only in the puppi variation.
 Dilepton DATA is only ever read with <blinding MET> < met_split (low-MET CR); the closure uses MC only.
-Outputs: <dilepton Stage1>/stage1_output/<year>/photon_dy/<variation>/, next to f1_0.
+Outputs: <dilepton Stage1>/stage1_output/<year>/photon_dy_weights_closure/<variation>/, next to f1_0.
 Settings: configs/xzz2l2nu_photon_dy.yaml; documentation: docs/XZZ2l2nu_PhotonDY.md.
 Usage (repo root): python -m src.copperhead.xzz_photon_dy.photon_dy <command> --year 2018 --variation pf
 """
@@ -76,10 +76,13 @@ def hist(values, weights, edges, overflow=True):
 
 
 def load(path, columns, filt=None):
+    """columns: names to read ('?name': optional); None reads every column."""
     files = sorted(glob.glob(f"{path}/*/*.parquet"))
     if not files:
         raise FileNotFoundError(f"No parquet files under {path}")
     dataset = ds.dataset(files, format="parquet")
+    if columns is None:
+        return dataset.to_table(filter=filt).to_pandas()
     names = set(dataset.schema.names)
     missing = [c for c in columns if c not in names and not c.startswith("?")]
     if missing:
@@ -212,8 +215,9 @@ class PhotonDY:
         self.dy_mc_label = "DY MC"   # closure Z side: bare MC weights (gen x sigma x L), as the gamma+jets side
         self.mc_wregion = f"MET < {self.split:g}"
         self.extra_cols = list(dict.fromkeys([self.met_col, self.mt_col, self.blind_col, self.dphi_col, self.FROZEN_DPHI]))
-        # outputs next to the dilepton Stage1 output it is derived from: .../stage1_output/<year>/photon_dy/<variation>
-        self.out = Path(self.lbase).parent / "photon_dy" / self.variation
+        # outputs next to the dilepton Stage1 output it is derived from:
+        # .../stage1_output/<year>/photon_dy_weights_closure/<variation> (event-level estimate: make_dy_sample.py)
+        self.out = Path(self.lbase).parent / "photon_dy_weights_closure" / self.variation
         self.sequences = self.cfg["reweighting"]["sequences"]
         with open("configs/parameters/common/lumi.yaml") as f:
             self.lumi = round(yaml.safe_load(f)["integrated_lumis"][year] / 1000.0, 1)
@@ -265,10 +269,13 @@ class PhotonDY:
             keep &= df["photon_electronVeto"].fillna(False).astype(bool)
         return df[keep].reset_index(drop=True)
 
-    def load_photon(self, proc, bare=False, frozen=False):
+    def load_photon(self, proc, bare=False, frozen=False, all_columns=False):
+        """all_columns: every Stage1 column (event-level estimate sample); same selection and weight."""
         cols = list(dict.fromkeys(self.PHOTON_COLS + self.extra_cols))
         if bare:
             cols += self.cfg["closure"]["bare_weight_columns"]
+        if all_columns:
+            cols = None
         df = self.photon_select(load(f"{self.pbase}/{proc}", cols), frozen)
         if proc.startswith(self.cfg["photon_data_prefix"]):
             frac = df["fraction"] if "fraction" in df else 1.0

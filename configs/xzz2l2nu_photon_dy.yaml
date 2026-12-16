@@ -4,8 +4,8 @@
 # reads every YAML there into the Stage1 parameters. Photon selection switches and trigger windows come
 # from configs/parameters/XZZ2l2nu/ (xzz_photon_cr, xzz_photon_cr_triggers).
 
-# Stage1 inputs ({year} is filled in). Outputs go to <dilepton_stage1>/../photon_dy/<variation>/,
-# i.e. .../stage1_output/<year>/photon_dy/<variation>/ next to f1_0.
+# Stage1 inputs ({year} is filled in). Outputs go to <dilepton_stage1>/../photon_dy_weights_closure/<variation>/,
+# i.e. .../stage1_output/<year>/photon_dy_weights_closure/<variation>/ next to f1_0.
 inputs:
   photon_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec03_photonCR_DeepMET/stage1_output/{year}/f1_0
   dilepton_stage1: /work/projects/hmm/yun79/hmm_ntuples/copperheadV1clean/Run2_nanoAODv15_XZZ2l2nu_Dec03_DeepMET/stage1_output/{year}/f1_0

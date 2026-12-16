@@ -62,6 +62,18 @@ logger.info(f"outputDir: {outputDir}")
 # Override with XZZ_SAVE_TAG to send a run to a fresh figs/ directory instead of
 # overwriting an existing one (a new tag makes --force unnecessary).
 SAVE_TAG = os.environ.get("XZZ_SAVE_TAG", "XZZ2l2nu_Zpt55Cut")
+# Per-MET-type control plots (task xzz-2l2nu-015, D41). XZZ_MET_TYPE=puppi|pf|calo|trk plots only that MET type's
+# variables (XZZ_VAR_SET=xzz2l2nu_met_<type>, set below for the plotter) with every category MET cut on that type's
+# pT, and appends "_<MET>cuts" to the save tag. Unset: unchanged (PuppiMET cuts, the variable set from XZZ_VAR_SET).
+XZZ_MET_TYPES = {"puppi": "PuppiMET", "pf": "PFMET", "calo": "CaloMET", "trk": "TrkMET"}
+MET_TYPE = os.environ.get("XZZ_MET_TYPE", "").strip().lower()
+if MET_TYPE:
+    if MET_TYPE not in XZZ_MET_TYPES:
+        raise ValueError(f"XZZ_MET_TYPE={MET_TYPE!r} not understood; use one of {sorted(XZZ_MET_TYPES)}")
+    os.environ["XZZ_VAR_SET"] = f"xzz2l2nu_met_{MET_TYPE}"
+    SAVE_TAG += f"_{XZZ_MET_TYPES[MET_TYPE]}cuts"
+    logger.info(f"XZZ_MET_TYPE={MET_TYPE}: MET cuts on {XZZ_MET_TYPES[MET_TYPE]}_pt, "
+                f"variables xzz2l2nu_met_{MET_TYPE}")
 SAVE_ROOT = Path("./validation/figs") / outputDir / f"{stage1_name}_{SAVE_TAG}"
 logger.info(f"Using SAVE_ROOT: {SAVE_ROOT}")
 
@@ -175,6 +187,40 @@ if _zpt_env:
         f"XZZ_ZPT_OPTIONS override -> remove_zpt_weights_options={remove_zpt_weights_options}"
     )
 
+# XZZ_PU_OPTIONS=on|off|both: keep (default) / divide out separate_wgt_pu.
+remove_pu_weights_options = {"": [False], "on": [False], "off": [True], "both": [False, True]}[
+    os.environ.get("XZZ_PU_OPTIONS", "").strip().lower()]
+
+# Photon DY estimate (task xzz-2l2nu-015 D76) instead of DY MC in the z-window same-flavour
+# categories (low-MET CR); m(ll) sideband and e-mu CR keep DY MC. The estimate variation follows
+# XZZ_MET_TYPE (unset / puppi -> photon_dy_estimate_puppi, pf -> photon_dy_estimate_pf); it lives in
+# the analysis view, so set XZZ_LABEL=Run2_nanoAODv15_XZZ2l2nu_Analysis_Dec15. XZZ_PHOTON_DY_ESTIMATE=1|0 overrides.
+use_photon_dy_estimate = False
+_photon_dy_env = os.environ.get("XZZ_PHOTON_DY_ESTIMATE", "").strip()
+if _photon_dy_env:
+    use_photon_dy_estimate = _photon_dy_env not in ("0", "false", "False", "no")
+PHOTON_DY_ESTIMATE = ""
+if use_photon_dy_estimate:
+    _estimate_variation = {"": "puppi", "puppi": "puppi", "pf": "pf"}.get(MET_TYPE)
+    if _estimate_variation is None:
+        raise ValueError(f"No photon DY estimate for XZZ_MET_TYPE={MET_TYPE!r}; use puppi or pf")
+    if True in remove_pu_weights_options:
+        raise ValueError("XZZ_PU_OPTIONS=off/both cannot be used with the photon DY estimate "
+                         "(separate_wgt_pu is NaN on its photon data rows)")
+    PHOTON_DY_ESTIMATE = f"photon_dy_estimate_{_estimate_variation}"
+    SAVE_ROOT = SAVE_ROOT.with_name(SAVE_ROOT.name + f"_{PHOTON_DY_ESTIMATE}")
+# XZZ_DILEPTON_MIN_DPHI=1 (with the estimate only): the estimate's min dphi(jet, MET) cut
+# (configs/xzz2l2nu_photon_dy.yaml) also on the dilepton data and MC where the estimate replaces DY.
+DILEPTON_MIN_DPHI = os.environ.get("XZZ_DILEPTON_MIN_DPHI", "").strip() not in ("", "0", "false", "False", "no")
+if DILEPTON_MIN_DPHI:
+    if not PHOTON_DY_ESTIMATE:
+        raise ValueError("XZZ_DILEPTON_MIN_DPHI=1 requires XZZ_PHOTON_DY_ESTIMATE=1")
+    SAVE_ROOT = SAVE_ROOT.with_name(SAVE_ROOT.name + "_dilepDphi")
+if PHOTON_DY_ESTIMATE:
+    if SAVE_ROOT.exists() and not FORCE:
+        raise RuntimeError(f"SAVE_ROOT exists: {SAVE_ROOT} (use --force to proceed)")
+    logger.info(f"Photon DY estimate: {PHOTON_DY_ESTIMATE} replaces DY in the z-window same-flavour categories")
+
 region_options = [["z-peak"]]
 
 njets_options = ["inclusive"]
@@ -195,6 +241,7 @@ def build_command(
     vbf_filter_study: bool,
     remove_zpt_weights: bool,
     add_dnn_zpt_weights: bool,
+    remove_pu_weights: bool,
     region: list[str],
     njets: str,
     jj_eta_regions: str,
@@ -220,6 +267,9 @@ def build_command(
            if os.environ.get("XZZ_USE_GATEWAY", "1") == "1" else [])
         + ["--njets", str(njets)]
         + ["--jj-eta-region", jj_eta_regions]
+        + (["--met-cut-field", f"{XZZ_MET_TYPES[MET_TYPE]}_pt"] if MET_TYPE else [])
+        + (["--photon-dy-estimate", PHOTON_DY_ESTIMATE] if PHOTON_DY_ESTIMATE else [])
+        + (["--dilepton-min-dphi"] if DILEPTON_MIN_DPHI else [])
     )
 
     if DEBUG:
@@ -240,6 +290,9 @@ def build_command(
     if add_dnn_zpt_weights:
         cmd += ["--use_dnn_zpt_weights"]
 
+    if remove_pu_weights:
+        cmd += ["--remove_pu_weights"]
+
     return cmd
 
 
@@ -255,11 +308,12 @@ def run_all_combos():
             vbf_filter_study_options,
             remove_zpt_weights_options,
             add_dnn_zpt_weights_options,
+            remove_pu_weights_options,
             region_options,
             njets_options,
         )
 
-        for jj_eta_regions, cat, vbf_flag, zpt_flag, dnn_flag, region_list, njets in combo_iter:
+        for jj_eta_regions, cat, vbf_flag, zpt_flag, dnn_flag, pu_flag, region_list, njets in combo_iter:
             # skip meaningless combos
             if cat == "vbf" and njets != "inclusive":
                 logger.debug(f"Skipping vbf with njets={njets} (not meaningful)")
@@ -284,6 +338,7 @@ def run_all_combos():
                 vbf_filter_study=vbf_flag,
                 remove_zpt_weights=zpt_flag,
                 add_dnn_zpt_weights=dnn_flag,
+                remove_pu_weights=pu_flag,
                 region=region,
                 njets=njets,
                 jj_eta_regions=jj_eta_regions,
@@ -292,7 +347,7 @@ def run_all_combos():
             job_idx += 1
             logger.info("\n" + "=" * 80)
             logger.info(
-                f"[{job_idx:04d}] {year} {cat} njets={njets} vbf={vbf_flag} zptRm={zpt_flag} dnnZpt={dnn_flag}"
+                f"[{job_idx:04d}] {year} {cat} njets={njets} vbf={vbf_flag} zptRm={zpt_flag} dnnZpt={dnn_flag} puRm={pu_flag}"
             )
             logger.info(shjoin(cmd))
             # if job_idx < 3:  # only print the first few commands for sanity check

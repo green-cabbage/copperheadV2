@@ -18,7 +18,7 @@ Ranking per panel by the M3 / M4 gain in |1 - r(MET > ranking threshold)|. Corre
 complete rows), inclusive category, Z mumu+ee and gamma+jets (weight = sum of its mumu and ee prediction weights,
 as the mumu+ee closure panel), after MET > each correlation cut; gamma - Z difference maps on the shared variables.
 Needs the photon_dy weights and closure of the same variation (reproduced first; the run stops if they differ).
-Output: <photon_dy output>/highmet_scan/.
+Output: <photon_dy_weights_closure/<variation>>/highmet_scan/.
 Usage (repo root): python -m src.copperhead.xzz_photon_dy.highmet_closure_scan [--year 2018] [--variation pf]
 """
 import argparse
@@ -36,7 +36,7 @@ ap.add_argument("--test", action="store_true", help="quick test: first photon / 
 ap.add_argument("--skip-m123", action="store_true", help="keep the M1-M3 ranking files of an earlier run; run M4 + maps")
 ap.add_argument("--lowmet-sf-check", action="store_true",
                 help="M1-M3 only, with highmet_scan.lowmet_sf_check (trial region, variables); output <out>/lowmet_sf_check")
-ap.add_argument("--out", default=None, help="output directory (default <photon_dy output>/highmet_scan)")
+ap.add_argument("--out", default=None, help="output directory (default <photon_dy_weights_closure/<variation>>/highmet_scan)")
 args = ap.parse_args()
 
 job = P.PhotonDY(args.year, variation=args.variation)

@@ -10,7 +10,7 @@ Stack: dilepton non-DY MC (nominal weights without Z-pT; TT + ST = TOP as in run
 window, same weights), photons with MET < met_split. Variables: run_plotter's minimal set (get_all_vars(test=True))
 with its MET pair (PuppiMET_pt, MT_ZZ) replaced by the variation's; variables without a photon value are skipped
 and listed in index.md.
-Outputs: <photon_dy output>/lowmet_validation/<seq>_dy_estimate/{flav}_{jet}/<var>{,_log}.pdf,
+Outputs: <photon_dy_weights_closure/<variation>>/lowmet_validation/<seq>_dy_estimate/{flav}_{jet}/<var>{,_log}.pdf,
 yields.csv, index.md.
 Usage (repo root): python -m src.copperhead.xzz_photon_dy.lowmet_dy_estimate_plots [--year 2018] [--variation pf]
 [--seq an2016] [--dy estimate|mc]. --dy mc: DY MC (nominal weights without Z-pT) in the DY slot instead, outputs in lowmet_validation/dy_mc/.
