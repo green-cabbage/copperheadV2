@@ -39,6 +39,11 @@ decorrelation_scheme = {
         "EWK", "VBF", "ggH", "TT+ST",
     ],
     # "pdf_unc": ["DY", "qqH_hmm", "ggH_hmm"],
+    # DY only; every group not listed gets no zpt template, hence "-" in its column.
+    # All DY names listed, and all share one nuisance -- see the empty suffix below.
+    "zpt": [
+        "DY", "DYVBF", "DY_matched01J", "DY_matched2J", "DYJ01", "DYJ2",
+    ],
 }
 
 PDF_MEMBER_PREFIX = "wgt_pdfMemberHessEig" # Prefix of the per-eigenvector weight for PDF unc
@@ -697,6 +702,9 @@ def make_templates(args, parameters={}):
                         if variation_core == "pdf_unc" :
                             suffix = "_"+group_LHE+str(year)
                             logger.debug(f"pdf_unc suffix: {suffix}")
+                        elif variation_core == "zpt" :
+                            # No suffix: one `zpt` nuisance correlated across every DY group, since the reweighting is a single fit over all DY.
+                            suffix = ""
                         else:
                             suffix = "_"+group_LHE
                     else:

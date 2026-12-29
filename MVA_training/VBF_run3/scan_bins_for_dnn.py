@@ -836,11 +836,21 @@ def plot_binning_scan_root(
 # ------------------------------------
 # Background collection (example usage)
 # ------------------------------------
-def collect_scores(process_globs, selection, category="vbf", region_name="h-peak"):
+def collect_scores(
+    process_globs,
+    selection,
+    category="vbf",
+    region_name="h-peak",
+    use_transformer_vbf_channel=False,
+):
     """
     Build score, weight and year arrays by concatenating any set of processes.
     - process_globs: mapping or iterable of (process_name, parquet_glob)
     - selection: your modules.selection (needs applyRegionCatCuts)
+    - use_transformer_vbf_channel: define the VBF channel by the transformer p_VBF
+      score on top of the b-jet veto instead of the kinematic 'vbf' category, so the
+      binning is scanned over the same population run_stage2_vbf.py
+      --use_transformer_vbf_channel fills.
 
     Returns (scores, weights, years). `years` is the per-event stage1 `year`
     column (2016.0 = 2016preVFP, 2016.5 = 2016postVFP, 2017.0, 2018.0, ...), or
@@ -869,12 +879,41 @@ def collect_scores(process_globs, selection, category="vbf", region_name="h-peak
         ev = dak.from_parquet(globpath)
         ev = selection.applyRegionCatCuts(
             ev,
-            category=category,
+            # Stop at the b-jet veto and let the transformer score decide what is VBF,
+            # exactly as run_stage2_vbf.py does with --use_transformer_vbf_channel.
+            category="bJetVeto" if use_transformer_vbf_channel else category,
             region_name=region_name,
             process=name,
             variation="nominal",
             do_vbf_filter_study=do_vbf_filter_study,
         )
+        if use_transformer_vbf_channel:
+            # Lazy import: the default path never pays the torch import cost.
+            from plotter.mva_A1xB2_scoring import (
+                THRESHOLD,
+                score_vbf_probability,
+                transformer_input_columns,
+            )
+
+            # Read only what the scorer and the scan need. A bare ev.compute() would
+            # materialize every column of the compacted parquet.
+            has_year = "year" in ev.fields
+            wanted = set(transformer_input_columns(ev.fields)) | {
+                "dnn_vbf_score_atanh",
+                "wgt_nominal",
+            }
+            if has_year:
+                wanted.add("year")
+            arr = ev[sorted(wanted)].compute()
+            arr = arr[score_vbf_probability(arr, "2017") >= THRESHOLD]
+            scores.append(arr["dnn_vbf_score_atanh"].to_numpy())
+            weights.append(arr["wgt_nominal"].to_numpy())
+            years.append(arr["year"].to_numpy().astype(float) if has_year else None)
+            if not has_year:
+                logger.warning(
+                    f"No 'year' column in {name}; per-year bin guards are unavailable."
+                )
+            continue
         scores.append(ev["dnn_vbf_score_atanh"].compute().to_numpy())
         weights.append(ev["wgt_nominal"].compute().to_numpy())
         if "year" in ev.fields:
@@ -937,6 +976,24 @@ def parse_args(argv=None):
         help="Year subdirectory to glob; '*' runs over all years.",
     )
     parser.add_argument(
+        "--use-transformer-vbf-channel",
+        dest="use_transformer_vbf_channel",
+        default=False,
+        action=argparse.BooleanOptionalAction,
+        help=(
+            "Scan over the transformer VBF channel (b-jet veto + p_VBF >= THRESHOLD "
+            "from plotter/mva_A1xB2_scoring.py) instead of the kinematic 'vbf' "
+            "category, matching run_stage2_vbf.py --use_transformer_vbf_channel."
+        ),
+    )
+    parser.add_argument(
+        "--n-workers",
+        dest="n_workers",
+        type=int,
+        default=10,
+        help="Local Dask worker count for the score collection.",
+    )
+    parser.add_argument(
         "--enforce-min-per-year",
         dest="enforce_min_per_year",
         default=False,
@@ -948,10 +1005,21 @@ def parse_args(argv=None):
         ),
     )
     parser.add_argument(
+        "--frac-tol",
+        dest="frac_tol",
+        type=float,
+        default=0.01,
+        help=(
+            "Merge two neighbouring fine bins when doing so costs at most this "
+            "fraction of local Z^2. This, not the population guards, is what sets "
+            "the final bin count: lower it to keep more bins."
+        ),
+    )
+    parser.add_argument(
         "--min-background-per-bin",
         dest="min_background_per_bin",
         type=float,
-        default=0.05,
+        default=0.01,
         help=(
             "Minimum weighted background yield per bin. The raw-count guard is "
             "dominated by signal MC, so without this the high-score bins can end "
@@ -967,22 +1035,24 @@ def parse_args(argv=None):
 if __name__ == "__main__":
     from modules import selection
 
-    from distributed import Client
+    from modules.dask_utils import get_dask_client
 
     args = parse_args()
     stage1_path = args.stage1_path
     compacted_tag = args.compacted_tag
     year = args.year
 
-    client = Client(
-        n_workers=64, threads_per_worker=1, processes=True, memory_limit="2 GiB"
-    )
+    # Local cluster through the shared helper, so worker memory follows the one
+    # setting in modules/dask_utils.py instead of a second number written down here.
+    client = get_dask_client(False, n_workers=args.n_workers)
     print("Local scale Client created")
     sig_globs = {
         "vbf_powheg_dipole": f"{stage1_path}/stage1_output/{year}/compacted_{compacted_tag}/vbf_powheg_dipole/**/*.parquet",
         # "ggh_powhegPS": f"{stage1_path}/stage1_output/{year}/compacted_{compacted_tag}/ggh_powhegPS/**/*.parquet",
     }
-    sig_score, sig_w, sig_years = collect_scores(sig_globs, selection)
+    sig_score, sig_w, sig_years = collect_scores(
+        sig_globs, selection, use_transformer_vbf_channel=args.use_transformer_vbf_channel
+    )
 
     bkg_globs = {
         "dy_VBF_filter": f"{stage1_path}/stage1_output/{year}/compacted_{compacted_tag}/dy_VBF_filter/**/*.parquet",
@@ -1000,7 +1070,9 @@ if __name__ == "__main__":
         # "wz": f"{stage1_path}/stage1_output/{year}/compacted_{compacted_tag}/wz_*/**/*.parquet",
     }
     
-    bkg_score, bkg_w, bkg_years = collect_scores(bkg_globs, selection)
+    bkg_score, bkg_w, bkg_years = collect_scores(
+        bkg_globs, selection, use_transformer_vbf_channel=args.use_transformer_vbf_channel
+    )
 
     enforce_min_per_year = args.enforce_min_per_year
     if enforce_min_per_year and (sig_years is None or bkg_years is None):
@@ -1021,12 +1093,11 @@ if __name__ == "__main__":
         f"Derived dnn_vbf_score_atanh range: [{score_min:.6f}, {score_upper:.6f}]"
     )
 
-    # frac_tol = 0.005  # allow merge if local Z² drop <= 1%
-    frac_tol = 0.01  # recommended
+    frac_tol = args.frac_tol  # was hardcoded 0.01; see --frac-tol
     max_nbins = 70  # max number of bins to try
     #------------------------------
-    # min_total_events_per_bin=5.0
-    min_total_events_per_bin= 15
+    min_total_events_per_bin=5.0
+    # min_total_events_per_bin= 15
     min_background_per_bin = args.min_background_per_bin
     
     nb, edges, S_NoWgt_bins, S_bins, B_NoWgt_bins, B_bins, Z_bins, Ztot = (
@@ -1098,6 +1169,8 @@ if __name__ == "__main__":
             "score_max": round(score_upper, 6),
             "stage1_path": stage1_path,
             "compacted_tag": compacted_tag,
+            "year": year,
+            "use_transformer_vbf_channel": bool(args.use_transformer_vbf_channel),
         },
         report_lines=report_lines,
     )

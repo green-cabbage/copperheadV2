@@ -436,6 +436,14 @@ class CoffeaStage2VBFProcessor(processor.ProcessorABC):
             fill_value = -10.0 if "phi" in feature else 0.0
             values = ak.fill_none(values, fill_value)
             columns[feature] = ak.to_numpy(values)
+            if feature == "pt_centrality_nominal":
+                # Same +-200 limit as in DNN training (pre_scale_cleaning.pre_scaling_clean);
+                # non-finite -> -200.
+                columns[feature] = np.where(
+                    np.isfinite(columns[feature]),
+                    np.clip(columns[feature], -200.0, 200.0),
+                    -200.0,
+                )
 
         if logger.isEnabledFor(logging.DEBUG):
             n_preview = min(5, n_events)

@@ -3,6 +3,7 @@ import os
 import pickle
 import math
 import shutil
+import sys
 from pathlib import Path
 
 import awkward as ak
@@ -10,6 +11,12 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from distributed import wait
+
+# Repo root on sys.path, resolved from this file's own location. Keeps `modules`,
+# `cli` and the top-level entry points importable no matter the working directory
+# or checkout path, without depending on a `modules` symlink inside scripts/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cli.common_argparser import build_common_parser
 from modules.dask_utils import close_dask_client, get_dask_client
 from modules.job_status import JobStatus
@@ -526,6 +533,12 @@ def add_dnn_score(events_partition,
                 in_feat = 125.0 * ak.ones_like(events_partition.event)
             else:
                 in_feat = events_partition[feat]
+                if feat == "pt_centrality_nominal":
+                    # Same +-200 limit as in DNN training and run_stage2_vbf.py;
+                    # non-finite -> -200.
+                    in_feat = ak.where(
+                        np.isfinite(in_feat), clip_ak(in_feat, -200.0, 200.0), -200.0
+                    )
             if feat in scaler_map and feat not in no_scale_features:
                 mu, sigma = scaler_map[feat]
                 in_feat = (in_feat - mu) / sigma
@@ -948,6 +961,19 @@ if __name__ == "__main__":
         help="Add DNN score to the compacted dataset"
     )
     parser.add_argument(
+        "-nw",
+        "--n_workers",
+        dest="n_workers",
+        default=12,
+        type=int,
+        action="store",
+        help=(
+            "Local Dask worker count (ignored with --use_gateway). Exposes the "
+            "parameter get_dask_client already takes, the same way run_stage2_vbf.py "
+            "does; the default is its own default, so nothing changes unless set."
+        ),
+    )
+    parser.add_argument(
         "--rerun",
         action="store_true",
         help=(
@@ -965,7 +991,9 @@ if __name__ == "__main__":
         if not args.model_tag:
             raise ValueError("--model_tag is required when --add_dnn_score is used.")
 
-    client = get_dask_client(args.use_gateway, cluster_index=args.cluster_index)
+    client = get_dask_client(
+        args.use_gateway, n_workers=args.n_workers, cluster_index=args.cluster_index
+    )
 
     # append /stage1_output/2018/f1_0 to load path
     args.input_path = os.path.join(args.input_path, f"stage1_output/{args.year}/f1_0")
